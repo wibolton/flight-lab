@@ -90,9 +90,9 @@ export function Lab({ a, b, setA, setB }: { a: Throw; b: Throw; setA: (t: Throw)
         </div>
         <details className="space-y-4">
           <summary className="cursor-pointer text-mist">Wind, disc and moments</summary>
-          <Slider label="Headwind (negative is behind)" unit="m/s" value={t.headwind} min={-8} max={8} step={0.5} onChange={(headwind) => update({ headwind })} />
-          <Slider label="Crosswind, towards the right" unit="m/s" value={t.crosswind} min={-8} max={8} step={0.5} onChange={(crosswind) => update({ crosswind })} />
-          <Slider label="Release height" unit="m" value={t.height} min={0.3} max={2.5} step={0.1} onChange={(height) => update({ height })} />
+          <Slider label="Headwind (negative is behind)" symbol="w_head" unit="m/s" value={t.headwind} min={-8} max={8} step={0.5} onChange={(headwind) => update({ headwind })} />
+          <Slider label="Crosswind, towards the right" symbol="w_side" unit="m/s" value={t.crosswind} min={-8} max={8} step={0.5} onChange={(crosswind) => update({ crosswind })} />
+          <Slider label="Release height" symbol="z₀" unit="m" value={t.height} min={0.3} max={2.5} step={0.1} onChange={(height) => update({ height })} />
           <Slider label="Mass" symbol="m" unit="g" value={t.mass * 1000} min={120} max={220} step={1} digits={0} onChange={(g) => update({ mass: g / 1000 })} />
           <Slider label="Diameter" symbol="d" unit="cm" value={t.diameter * 100} min={19} max={30} step={0.1} onChange={(cm) => update({ diameter: cm / 100 })} />
           <Slider label="Air density" symbol="ρ" unit="kg/m³" value={t.airDensity} min={0.9} max={1.35} step={0.01} digits={2} onChange={(airDensity) => update({ airDensity })} />

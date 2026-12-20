@@ -12,20 +12,20 @@ import { Arrow, C, equalFrame, svgPoint, trajectoryPath, Transport } from '../..
 
 type Key = 't' | 'x' | 'z' | 'r' | 'v' | 'a' | 'v0' | 'theta' | 'z0' | 'g' | 'T' | 'R' | 'H';
 
-const VARIABLES: { key: Key; tex: string; meaning: string; unit: string }[] = [
-  { key: 'v0', tex: 'v_0', meaning: 'launch speed: how hard you throw (drag the amber handle)', unit: 'm/s' },
-  { key: 'theta', tex: '\\theta', meaning: 'launch angle above the horizontal', unit: '°' },
-  { key: 'z0', tex: 'z_0', meaning: 'release height (drag the white handle)', unit: 'm' },
-  { key: 't', tex: 't', meaning: 'time since release', unit: 's' },
-  { key: 'x', tex: 'x', meaning: 'horizontal distance travelled so far', unit: 'm' },
-  { key: 'z', tex: 'z', meaning: 'height right now', unit: 'm' },
-  { key: 'r', tex: '\\mathbf r', meaning: 'position: the arrow from the origin to the object', unit: 'm' },
-  { key: 'v', tex: '\\mathbf v', meaning: 'velocity: always along the path', unit: 'm/s' },
-  { key: 'a', tex: '\\mathbf a', meaning: 'acceleration: here it never changes', unit: 'm/s²' },
-  { key: 'g', tex: 'g', meaning: 'gravitational acceleration, the size of a', unit: 'm/s²' },
-  { key: 'H', tex: 'H', meaning: 'maximum height', unit: 'm' },
-  { key: 'T', tex: 'T', meaning: 'total flight time', unit: 's' },
-  { key: 'R', tex: 'R', meaning: 'range: where it lands', unit: 'm' },
+const VARIABLES: { key: Key; name: string; tex: string; meaning: string; unit: string }[] = [
+  { key: 'v0', name: 'launch speed', tex: 'v_0', meaning: 'launch speed: how hard you throw (drag the amber handle)', unit: 'm/s' },
+  { key: 'theta', name: 'launch angle', tex: '\\theta', meaning: 'launch angle above the horizontal', unit: '°' },
+  { key: 'z0', name: 'release height', tex: 'z_0', meaning: 'release height (drag the white handle)', unit: 'm' },
+  { key: 't', name: 'time', tex: 't', meaning: 'time since release', unit: 's' },
+  { key: 'x', name: 'distance', tex: 'x', meaning: 'horizontal distance travelled so far', unit: 'm' },
+  { key: 'z', name: 'height', tex: 'z', meaning: 'height right now', unit: 'm' },
+  { key: 'r', name: 'position', tex: '\\mathbf r', meaning: 'position: the arrow from the origin to the object', unit: 'm' },
+  { key: 'v', name: 'velocity', tex: '\\mathbf v', meaning: 'velocity: always along the path', unit: 'm/s' },
+  { key: 'a', name: 'acceleration', tex: '\\mathbf a', meaning: 'acceleration: here it never changes', unit: 'm/s²' },
+  { key: 'g', name: 'gravity', tex: 'g', meaning: 'gravitational acceleration, the size of a', unit: 'm/s²' },
+  { key: 'H', name: 'max height', tex: 'H', meaning: 'maximum height', unit: 'm' },
+  { key: 'T', name: 'flight time', tex: 'T', meaning: 'total flight time', unit: 's' },
+  { key: 'R', name: 'range', tex: 'R', meaning: 'range: where it lands', unit: 'm' },
 ];
 
 interface Props {
@@ -132,10 +132,11 @@ export function Anatomy({ params, onChange }: Props) {
         <ul className="mt-4 grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-3">
           {VARIABLES.map((v) => (
             <li key={v.key}>
-              <button type="button" aria-pressed={selected === v.key} aria-label={`${v.meaning}, ${value[v.key]} ${v.unit}`}
+              <button type="button" aria-pressed={selected === v.key} aria-label={`${v.name}: ${v.meaning}, ${value[v.key]} ${v.unit}`}
                 onClick={() => choose(selected === v.key ? null : v.key)}
                 className={`w-full border px-2 py-1 text-left ${selected === v.key ? 'border-ink bg-ink text-paper' : 'border-ink/20 hover:border-ink'}`}>
                 <M>{v.tex}</M>
+                <span className="block text-sm leading-tight">{v.name}</span>
                 <span className="num block truncate text-xs opacity-80">{value[v.key]} {v.unit}</span>
               </button>
             </li>

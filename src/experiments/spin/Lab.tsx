@@ -81,7 +81,7 @@ export function Lab({ params: a, onChange: setA, b, compare, setB, setCompare }:
               ))}
             </div>
           )}
-          <Slider label="Spin rate" unit="RPM" value={params.rpm} min={0} max={1200} step={10} digits={0} color={thumb} onChange={(rpm) => update({ rpm })} />
+          <Slider label="Spin rate" symbol="ω" unit="RPM" value={params.rpm} min={0} max={1200} step={10} digits={0} color={thumb} onChange={(rpm) => update({ rpm })} />
           <Slider label="Mass in the rim" symbol="f" unit="%" value={params.rim * 100} min={0} max={100} step={1} digits={0} color={thumb} onChange={(v) => update({ rim: v / 100 })} />
           <Slider label="Disc mass" symbol="m" unit="kg" value={params.mass} min={0.1} max={0.3} step={0.005} digits={3} color={thumb} onChange={(mass) => update({ mass })} />
           <Slider label="Radius" symbol="R" unit="cm" value={params.radius * 100} min={8} max={18} step={0.05} digits={2} color={thumb} onChange={(cm) => update({ radius: cm / 100 })} />

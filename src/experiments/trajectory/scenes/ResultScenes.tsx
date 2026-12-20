@@ -1,4 +1,5 @@
 /** Scenes 5–6: the best angle (two solutions merging) and energy conservation. */
+import { useSceneClock } from '../../../hooks/useSceneClock';
 import { useState, type PointerEvent } from 'react';
 import { Eq, M } from '../../../components/Eq';
 import { Slider } from '../../../components/Slider';
@@ -8,7 +9,7 @@ import { useWidth } from '../../../hooks/useWidth';
 import { anglesToReach, flightTime, maximumRange, optimalAngleDeg, stateAt, summarise } from '../../../physics/models/projectile';
 import { magnitude } from '../../../physics/vector';
 import { fmt } from '../../../utils/format';
-import { C, equalFrame, Scene, svgPoint, trajectoryPath, Transport } from '../../../visualisations/kit';
+import { C, equalFrame, PlayButton, Scene, svgPoint, trajectoryPath, Transport } from '../../../visualisations/kit';
 import { n, type SceneProps } from './shared';
 
 export function BestAngleScene({ params }: SceneProps) {
@@ -24,6 +25,9 @@ export function BestAngleScene({ params }: SceneProps) {
   const steepest = summarise({ ...params, angleDeg: 75 }).maxHeight;
   const { k, px, py } = equalFrame(width, height, Math.max(1, rMax * 1.15), Math.max(3, steepest), { l: 16, r: 16, t: 40, b: 56 });
 
+  const clock = useSceneClock(1);
+  const longest = Math.max(1, ...angles.map((angleDeg) => flightTime({ ...params, angleDeg })));
+  const now = clock.time % (longest + 0.8);
   const move = (e: PointerEvent<SVGElement>) => {
     if (!dragging) return;
     const x = (svgPoint(e).x - px(0)) / k;
@@ -44,6 +48,7 @@ export function BestAngleScene({ params }: SceneProps) {
         <p>A quadratic: two roots are the two throws. A real root needs a non-negative discriminant, which bounds <M>R</M>. At the bound the roots coincide. On flat ground this gives 45°.</p>
       </>}>
       <div className="space-y-3">
+        <div ref={clock.ref}>
         <div ref={ref} className="w-full overflow-hidden">
           <svg width={width} height={height} role="img"
             aria-label={`Target at ${fmt(target, 1)} metres. ${angles.length ? `Reached at ${angles.map((a) => `${fmt(a, 0)} degrees`).join(' and ')}.` : 'Out of reach.'}`}>
@@ -59,6 +64,10 @@ export function BestAngleScene({ params }: SceneProps) {
               return (
                 <g key={i}>
                   <path d={trajectoryPath(q, px, py)} fill="none" stroke={color} strokeWidth="3" />
+                  {(() => {
+                    const ball = stateAt(q, Math.min(now, flightTime(q))).position;
+                    return <circle cx={px(ball.x)} cy={py(ball.z)} r="7" fill={color} stroke={C.night} strokeWidth="2" />;
+                  })()}
                   <text x={px(s.apexDistance)} y={Math.max(14, py(s.maxHeight) - 9)} textAnchor="middle" className="num" fontSize="14" fill={C.paper}>{fmt(angleDeg, 1)}°</text>
                 </g>
               );
@@ -72,7 +81,12 @@ export function BestAngleScene({ params }: SceneProps) {
             </g>
           </svg>
         </div>
-        <Slider label="Target distance" unit="% of maximum" value={Math.round(fraction * 100)} min={10} max={112} step={1} digits={0}
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-mist">
+          <PlayButton clock={clock} />
+          <span className="num">t = {fmt(Math.min(now, longest), 1)} s. Both leave together: the flat one arrives first.</span>
+        </div>
+        </div>
+        <Slider label="Target distance" symbol="R" unit="% of maximum" value={Math.round(fraction * 100)} min={10} max={112} step={1} digits={0}
           onChange={(v) => setFraction(v / 100)} />
         <p className="num text-sm text-mist" aria-live="polite">
           {angles.length === 2 && <>Two throws reach it: <span className="text-paper">{fmt(angles[0], 1)}°</span> and <span className="text-paper">{fmt(angles[1], 1)}°</span></>}

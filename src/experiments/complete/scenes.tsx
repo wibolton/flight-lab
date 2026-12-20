@@ -4,14 +4,13 @@ import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { useLoop } from '../../hooks/useLoop';
 import { useWidth } from '../../hooks/useWidth';
-import { ALL_TERMS, at, DEFAULT_COMPLETE, simulate, type Flight, type Terms } from '../../physics/models/completeFlight';
+import { ALL_TERMS, at, DEFAULT_COMPLETE, simulate, type Flight, type Sample, type Terms } from '../../physics/models/completeFlight';
 import { fromAxisAngle, IDENTITY, rotate } from '../../physics/rotation/quaternion';
 import { vec } from '../../physics/vector';
 import { fmt } from '../../utils/format';
 import { Arrow, C, Scene, Transport } from '../../visualisations/kit';
 import { LineChart } from '../../visualisations/LineChart';
-import { Disc3D, offset, pathD, projector, View3D, VIEWS } from '../../visualisations/view3d';
-import { bounds, ground } from './shared';
+import { Disc3D, offset, View3D, VIEWS } from '../../visualisations/view3d';
 
 const HINGES = [
   { name: 'Nose up', hinge: 'a hinge running left to right', axis: vec(0, -1, 0) },
@@ -87,34 +86,170 @@ export function QuaternionScene() {
   );
 }
 
-const TERM_NAMES: [keyof Terms, string, string][] = [
-  ['roll', 'Rolling', 'New. Tips one side down, because the disc is spinning.'],
-  ['damping', 'Damping', 'New. Resists tumbling, so it matters most for a wobbling disc.'],
-  ['spinDown', 'Spin-down', 'New. Slows the spin. Too weak here to move the path.'],
-  ['pitch', 'Pitching', 'From Experiment 04: lifts or drops the nose.'],
-];
 const SLOPPY = 15; // rad/s of tumbling for the wobbling release
 
+interface Twist {
+  key: keyof Terms;
+  name: string;
+  does: string;
+  watch: string; // what the close-up shows
+  duration: (f: Flight) => number; // s of flight shown
+  rate: number; // playback speed
+  speed: string;
+}
+
+const TWISTS: Twist[] = [
+  { key: 'roll', name: 'Rolling', does: 'New. A twist about the line of flight, caused by the spin. A spinning disc answers a quarter-turn away from where it is twisted (Experiment 04), so what you see is the nose held higher: more lift, and a longer flight.',
+    watch: 'From the side', duration: (f) => f.flightTime, rate: 0.5, speed: 'Half speed.' },
+  { key: 'damping', name: 'Damping', does: 'New. Resists tumbling. Here the disc is thrown wobbling: with damping the wobble dies, without it the axis circles on and on.',
+    watch: 'The tip of the disc’s axis, seen from above', duration: () => 0.6, rate: 0.05, speed: 'Twenty times slower.' },
+  { key: 'spinDown', name: 'Spin-down', does: 'New. Slows the spin, but very gently: two marks on the rim drift apart only slowly, and the path does not noticeably change.',
+    watch: 'The disc from above, one mark with spin-down and one without', duration: (f) => f.flightTime, rate: 0.12, speed: 'About eight times slower.' },
+  { key: 'pitch', name: 'Pitching', does: 'From Experiment 04: a twist that pushes the nose up or down. Because the disc spins, it leans to one side instead, and then curves that way.',
+    watch: 'From behind the thrower', duration: (f) => f.flightTime, rate: 0.5, speed: 'Half speed.' },
+];
+
 const where = (f: Flight) => `${fmt(f.distance, 1)} m, ${fmt(Math.abs(f.finalSide), 1)} m ${f.finalSide >= 0 ? 'right' : 'left'}`;
-const spinAtEnd = (f: Flight) => f.samples[f.samples.length - 1].spin;
+
+/** How far the disc has turned about its own axis by each sample, rad. */
+function turned(f: Flight): number[] {
+  let sum = 0;
+  return f.samples.map((s, i) => (sum += i ? s.spin * (s.time - f.samples[i - 1].time) : 0));
+}
+
+/** One torque, shown by flying the same throw with it and without it, side by side in time. */
+function TwistStage({ twist }: { twist: Twist }) {
+  const [viewRef, inView] = useInView<HTMLDivElement>();
+  const [ref, width] = useWidth<HTMLDivElement>(600);
+  const [withIt, without] = useMemo(() => {
+    const t = { ...DEFAULT_COMPLETE, wobble: twist.key === 'damping' ? SLOPPY : 0 };
+    return [simulate(t), simulate({ ...t, terms: { ...ALL_TERMS, [twist.key]: false } })];
+  }, [twist]);
+  const [turnedWith, turnedWithout] = useMemo(() => [turned(withIt), turned(without)], [withIt, without]);
+  const duration = twist.duration(without.flightTime > withIt.flightTime ? without : withIt);
+  const loop = useLoop(duration, inView, twist.rate);
+  const runs = [
+    { name: 'With it', color: C.aqua, flight: withIt, angle: turnedWith, dash: undefined },
+    { name: 'Without', color: C.amber, flight: without, angle: turnedWithout, dash: '7 5' },
+  ].map((r) => {
+    const now = at(r.flight, loop.time);
+    return { ...r, now, index: r.flight.samples.indexOf(now) };
+  });
+
+  const H = 210;
+  const cx = width / 2;
+  const cy = H / 2;
+  const half = Math.min(130, width * 0.36);
+  const noseDeg = (s: Sample) => (Math.asin(Math.max(-1, Math.min(1, -s.normal.x))) * 180) / Math.PI;
+
+  let close;
+  let reading: (r: (typeof runs)[number]) => string;
+  if (twist.key === 'roll' || twist.key === 'pitch') {
+    const side = twist.key === 'roll';
+    close = (
+      <>
+        <line x1={cx - half - 20} x2={cx + half + 20} y1={cy} y2={cy} stroke={C.mist} strokeDasharray="3 5" strokeOpacity="0.6" />
+        {runs.map((r) => (
+          <g key={r.name} transform={`rotate(${side ? -noseDeg(r.now) : r.now.bankDeg} ${cx} ${cy})`}>
+            <line x1={cx - half} x2={cx + half} y1={cy} y2={cy} stroke={r.color} strokeWidth={r.dash ? 4 : 9} strokeDasharray={r.dash} strokeLinecap="round" />
+            {/* The dome, so that it reads as a disc. */}
+            <path d={`M${cx - half * 0.45},${cy} q${half * 0.45},-26 ${half * 0.9},0`} fill="none" stroke={r.color} strokeWidth="2" strokeDasharray={r.dash} />
+          </g>
+        ))}
+        <text x={cx - half - 20} y={H - 8} fill={C.mist} fontSize="12">{side ? 'tail' : 'left'}</text>
+        <text x={cx + half + 20} y={H - 8} textAnchor="end" fill={C.mist} fontSize="12">{side ? 'nose →' : 'right'}</text>
+      </>
+    );
+    reading = (r) => (side ? `nose ${fmt(noseDeg(r.now), 0)}° up` : `${fmt(Math.abs(r.now.bankDeg), 0)}° ${r.now.bankDeg >= 0 ? 'right' : 'left'} side down`);
+  } else if (twist.key === 'damping') {
+    // Where the top of the axis points: right of the thrower across, downrange up the page.
+    const tip = (s: Sample) => [-s.normal.y, s.normal.x];
+    const all = runs.flatMap((r) => r.flight.samples.filter((s) => s.time <= duration).map(tip));
+    const xs = all.map((q) => q[0]);
+    const ys = all.map((q) => q[1]);
+    const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const k = (H - 30) / Math.max(0.05, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const pt = (s: Sample) => [cx + (tip(s)[0] - mx) * k, cy - (tip(s)[1] - my) * k];
+    close = runs.map((r) => {
+      const [x, y] = pt(r.now);
+      return (
+        <g key={r.name}>
+          <path d={r.flight.samples.slice(0, r.index + 1).map((s, i) => `${i ? 'L' : 'M'}${pt(s).map((v) => v.toFixed(1)).join(',')}`).join('')} fill="none" stroke={r.color} strokeWidth="2" strokeDasharray={r.dash} />
+          <circle cx={x} cy={y} r="7" fill={r.color} />
+        </g>
+      );
+    });
+    reading = (r) => `wobbling ${fmt(r.now.wobbleDeg, 1)}°`;
+  } else {
+    const R = H / 2 - 12;
+    close = (
+      <>
+        <circle cx={cx} cy={cy} r={R} fill={C.paper} fillOpacity="0.1" stroke={C.paper} />
+        {runs.map((r) => {
+          const angle = r.angle[r.index];
+          const x = cx + R * 0.78 * Math.sin(angle);
+          const y = cy - R * 0.78 * Math.cos(angle);
+          return (
+            <g key={r.name}>
+              <line x1={cx} y1={cy} x2={x} y2={y} stroke={r.color} strokeWidth="2.5" strokeDasharray={r.dash} />
+              <circle cx={x} cy={y} r="9" fill={r.color} />
+            </g>
+          );
+        })}
+      </>
+    );
+    reading = (r) => `spinning ${fmt(r.now.spin, 1)} rad/s`;
+  }
+
+  // The whole flight: from the side for rolling (it changes height), from above for the rest.
+  const sideOn = twist.key === 'roll';
+  const across = (q: Sample) => (sideOn ? q.position.z : -q.position.y);
+  const every = runs.flatMap((r) => r.flight.samples);
+  const xMax = Math.max(1, ...every.map((q) => q.position.x)) * 1.05;
+  const low = Math.min(0, ...every.map(across));
+  const high = Math.max(2, ...every.map(across));
+  const mapH = 130;
+  const px = (q: Sample) => 14 + (q.position.x / xMax) * (width - 28);
+  // Seen from above, right of the thrower is down the page.
+  const py = (q: Sample) => (sideOn ? mapH - 14 - ((across(q) - low) / (high - low)) * (mapH - 36) : 30 + ((across(q) - low) / (high - low)) * (mapH - 44));
+  const gap = runs[1].angle[runs[1].index] - runs[0].angle[runs[0].index];
+
+  return (
+    <div ref={viewRef} className="space-y-3">
+      <p className="text-sm">{twist.does}</p>
+      <div ref={ref} className="w-full overflow-hidden">
+        <p className="text-sm text-mist">{twist.watch}. {twist.speed}</p>
+        <svg width={width} height={H} role="img" aria-label={`${twist.watch}: ${runs.map((r) => `${r.name.toLowerCase()}, ${reading(r)}`).join('; ')}.`}>
+          {close}
+        </svg>
+        <p className="num flex flex-wrap gap-x-5 text-sm">
+          {runs.map((r) => <span key={r.name} style={{ color: r.color }}>{r.name}: {reading(r)}</span>)}
+          {twist.key === 'spinDown' && <span className="text-mist">gap {fmt((gap * 180) / Math.PI, 0)}°</span>}
+        </p>
+        <svg width={width} height={mapH} role="img" aria-label={`The flight ${sideOn ? 'from the side' : 'from above'}: with it ${where(withIt)}; without it ${where(without)}.`}>
+          <text x="14" y="12" fontSize="11" fill={C.mist}>the flight, {sideOn ? 'from the side' : 'from above'}</text>
+          {runs.map((r) => (
+            <g key={r.name}>
+              <path d={r.flight.samples.map((q, i) => `${i ? 'L' : 'M'}${px(q).toFixed(1)},${py(q).toFixed(1)}`).join('')} fill="none" stroke={r.color} strokeWidth={r.dash ? 1.5 : 3} strokeDasharray={r.dash} />
+              <circle cx={px(r.now)} cy={py(r.now)} r={r.dash ? 6 : 8} fill={r.color} stroke={C.night} strokeWidth="2" />
+            </g>
+          ))}
+        </svg>
+      </div>
+      <Transport loop={loop} duration={duration} />
+      <p className="text-sm text-mist">
+        Lands with it: <span className="num" style={{ color: C.aqua }}>{where(withIt)}</span>. Without: <span className="num" style={{ color: C.amber }}>{where(without)}</span>.
+      </p>
+    </div>
+  );
+}
 
 export function TwistsScene() {
-  const [terms, setTerms] = useState<Terms>(ALL_TERMS);
-  const [sloppy, setSloppy] = useState(false);
-  const base = useMemo(() => ({ ...DEFAULT_COMPLETE, wobble: sloppy ? SLOPPY : 0 }), [sloppy]);
-  const full = useMemo(() => simulate(base), [base]);
-  const flight = useMemo(() => simulate({ ...base, terms }), [base, terms]);
-  // What each twist does by itself: everything on, except that one.
-  const without = useMemo(() => TERM_NAMES.map(([k]) => simulate({ ...base, terms: { ...ALL_TERMS, [k]: false } })), [base]);
-  const effect = (k: keyof Terms, f: Flight) => {
-    if (k === 'spinDown') return `spin at the end ${fmt(spinAtEnd(f), 1)} instead of ${fmt(spinAtEnd(full), 1)} rad/s`;
-    if (k === 'damping' && sloppy) return `still wobbling ${fmt(at(f, 1).wobbleDeg, 1)}° after 1 s, instead of ${fmt(at(full, 1).wobbleDeg, 1)}°`;
-    return `${where(f)}, instead of ${where(full)}`;
-  };
-  const off = TERM_NAMES.filter(([k]) => !terms[k]).map(([, n]) => n.toLowerCase());
+  const [twist, setTwist] = useState(TWISTS[0]);
   return (
     <Scene step="1" title="Three new twists"
-      lead={<p>Experiment 04 had one torque from the air, pitching. A real disc feels three more. Switch each off and see what the flight loses.</p>}
+      lead={<p>Experiment 04 had one torque from the air, pitching. A real disc feels three more. Pick one and watch the same throw with it and without it.</p>}
       equation={<>
         <Eq tex="\tau_{roll}=qAd\,C_{Rr}\sqrt{d/g}\;\omega" />
         <Eq tex="\tau_{spin}=C_{Nr}\,\omega" />
@@ -129,45 +264,15 @@ export function TwistsScene() {
         <Eq tex="I_t\dot\omega_2=\tau_2+(I_s-I_t)\,\omega\,\omega_1" />
         <Eq tex="I_s\dot\omega=\tau_{spin}" />
       </>}>
-      <View3D height={300} label={`A throw ${off.length ? `without the ${off.join(' and ')} moment` : 'with every moment'}, ending ${where(flight)}.`} initial={{ azimuth: 30, elevation: 55 }}>
-        {(camera, width) => {
-          const { project } = projector(camera, bounds([full, flight]), width, 300, 16);
-          return (
-            <>
-              <path d={pathD(project, full.samples.map((s) => s.position))} fill="none" stroke={C.paper} strokeDasharray="4 4" strokeOpacity="0.7" />
-              <path d={pathD(project, flight.samples.map((s) => ground(s.position)))} fill="none" stroke={C.aqua} strokeOpacity="0.3" strokeWidth="3" />
-              <path d={pathD(project, flight.samples.map((s) => s.position))} fill="none" stroke={C.aqua} strokeWidth="2.5" />
-              {[0, 0.33, 0.66, 1].map((f) => {
-                const s = at(flight, f * flight.flightTime);
-                const [x, y] = project(s.position);
-                return <Disc3D key={f} camera={camera} cx={x} cy={y} r={14} normal={s.normal} />;
-              })}
-            </>
-          );
-        }}
-      </View3D>
-      <p className="my-3 text-sm">
-        <span className="num">{where(flight)}</span>, spin at the end <span className="num">{fmt(spinAtEnd(flight), 1)}</span> rad/s.
-        <span className="text-mist"> Dashed: everything on.</span>
-      </p>
-      <ul className="space-y-2 text-sm">
-        {TERM_NAMES.map(([k, name, role], i) => (
-          <li key={k} className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 border-t border-white/15 pt-2">
-            <button type="button" aria-pressed={terms[k]} onClick={() => setTerms({ ...terms, [k]: !terms[k] })}
-              className="border border-white/25 px-2 py-1 text-mist aria-pressed:border-aqua aria-pressed:bg-aqua/15 aria-pressed:text-paper">
-              {name}: {terms[k] ? 'on' : 'off'}
-            </button>
-            <div>
-              <p>{role}</p>
-              <p className="text-mist">Remove only this one: <span className="num">{effect(k, without[i])}</span>.</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <label className="mt-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={sloppy} onChange={(e) => setSloppy(e.target.checked)} className="!w-auto" />
-        Throw it wobbling
-      </label>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label="Which twist">
+          {TWISTS.map((w) => (
+            <button key={w.key} type="button" aria-pressed={twist === w} onClick={() => setTwist(w)}
+              className="border border-white/25 px-3 py-1 text-mist aria-pressed:border-aqua aria-pressed:bg-aqua/15 aria-pressed:text-paper">{w.name}</button>
+          ))}
+        </div>
+        <TwistStage key={twist.key} twist={twist} />
+      </div>
     </Scene>
   );
 }

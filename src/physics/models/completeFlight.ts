@@ -191,6 +191,7 @@ export interface Sample {
   readonly velocity: Vec3;
   readonly normal: Vec3;
   readonly orientation: Quaternion;
+  readonly omega: Vec3; // angular velocity, world frame
   readonly alphaDeg: number;
   readonly bankDeg: number; // positive = right edge down
   readonly spin: number; // rad/s about the axis, without sign
@@ -207,7 +208,7 @@ function sampleOf(t: Throw, s: State, time: number): Sample {
   const side = vec(heading.y, -heading.x, 0);
   const { inertiaSpin: ia, inertiaTilt: id } = a.disc;
   return {
-    time, position: s.p, velocity: s.v, normal: a.n, orientation: s.q,
+    time, position: s.p, velocity: s.v, normal: a.n, orientation: s.q, omega: a.omega,
     alphaDeg: radToDeg(a.alpha), bankDeg: radToDeg(Math.asin(Math.max(-1, Math.min(1, dot(a.n, side))))),
     spin: Math.abs(s.w.z),
     wobbleDeg: radToDeg(Math.atan2(id * Math.hypot(s.w.x, s.w.y), ia * Math.abs(s.w.z))),

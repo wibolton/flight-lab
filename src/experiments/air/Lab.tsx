@@ -77,8 +77,8 @@ export function Lab({ params: a, onChange: setA, b, compare, setB, setCompare }:
           <Slider label="Launch angle" symbol="θ" unit="°" value={params.launchDeg} min={-10} max={45} step={1} digits={0} color={thumb} onChange={(launchDeg) => update({ launchDeg })} />
           <Slider label="Nose angle of disc" symbol="β" unit="°" value={params.pitchDeg} min={-10} max={30} step={1} digits={0} color={thumb} onChange={(pitchDeg) => update({ pitchDeg })} />
           <Slider label="Release height" symbol="z₀" unit="m" value={params.height} min={0} max={5} step={0.1} color={thumb} onChange={(height) => update({ height })} />
-          <Slider label="Wind along (− head)" unit="m/s" value={params.wind.x} min={-10} max={10} step={0.5} color={thumb} onChange={(x) => update({ wind: vec(x, params.wind.y, 0) })} />
-          <Slider label="Crosswind (+ left)" unit="m/s" value={params.wind.y} min={-10} max={10} step={0.5} color={thumb} onChange={(y) => update({ wind: vec(params.wind.x, y, 0) })} />
+          <Slider label="Wind along (− head)" symbol="w_x" unit="m/s" value={params.wind.x} min={-10} max={10} step={0.5} color={thumb} onChange={(x) => update({ wind: vec(x, params.wind.y, 0) })} />
+          <Slider label="Crosswind (+ left)" symbol="w_y" unit="m/s" value={params.wind.y} min={-10} max={10} step={0.5} color={thumb} onChange={(y) => update({ wind: vec(params.wind.x, y, 0) })} />
           <Slider label="Disc mass" symbol="m" unit="kg" value={params.mass} min={0.1} max={0.3} step={0.005} digits={3} color={thumb} onChange={(mass) => update({ mass })} />
           <Slider label="Diameter" symbol="d" unit="cm" value={200 * Math.sqrt(params.area / Math.PI)} min={20} max={32} step={0.1} color={thumb} onChange={(cm) => update({ area: Math.PI * (cm / 200) ** 2 })} />
           <Slider label="Air density" symbol="ρ" unit="kg/m³" value={params.airDensity} min={0.8} max={1.4} step={0.01} digits={2} color={thumb} onChange={(airDensity) => update({ airDensity })} />

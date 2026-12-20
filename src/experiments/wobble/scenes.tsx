@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSceneClock } from '../../hooks/useSceneClock';
 import { Eq, M } from '../../components/Eq';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
@@ -9,13 +10,18 @@ import { degToRad } from '../../physics/constants';
 import { DISCS, lookup, ULTRASTAR } from '../../physics/forces/discData';
 import { wobbleRate } from '../../physics/rotation/precession';
 import { fmt } from '../../utils/format';
-import { C, Scene, Transport } from '../../visualisations/kit';
+import { C, Grab, PlayButton, Scene, Transport } from '../../visualisations/kit';
 import { BackDisc, NO_PUSH, SideDisc, TwistControls } from './parts';
-import { noTwistAngle, twist, type TwistProps } from './shared';
+import { angleRange, noTwistAngle, twist, type TwistProps } from './shared';
 
 export function OffCentreScene({ params, onChange }: TwistProps) {
   const [ref, width] = useWidth<HTMLDivElement>(600);
   const t = twist(params);
+  const clock = useSceneClock(1.6);
+  const cycle = Math.min(2, clock.time % 2.6);
+  // How far the twist alone would have tipped a disc that is not spinning. Scaled to be seen.
+  const tip = Math.sign(t.moment) * Math.min(14, Math.abs(t.moment) * 500) * (cycle / 2) ** 2;
+  const [low, high] = angleRange(params.disc);
   const table = DISCS[params.disc].cm;
   const trim = noTwistAngle(params.disc);
   const trimLabel = fmt(trim, params.disc === 'ultrastar' ? 0 : 1);
@@ -35,10 +41,12 @@ export function OffCentreScene({ params, onChange }: TwistProps) {
         <p>This is the same <M>{'\\tfrac12\\rho v^2 A'}</M> as lift and drag, times the diameter to turn a force into a torque. We cannot derive <M>{'C_M'}</M>: it is measured. Here it is read from wind-tunnel points by drawing straight lines between them.</p>
         <p>The offset is <M>{'x=\\tau/F_n'}</M>, where <M>{'F_n'}</M> is the part of lift plus drag at right angles to the disc.</p>
       </>}>
+      <div ref={clock.ref}>
       <div ref={ref} className="w-full overflow-hidden">
         <svg width={width} height={300} role="img" aria-label={`At ${fmt(params.alphaDeg, 1)} degrees: ${where}.`}>
+          <ellipse cx={width / 2} cy={85} rx={half} ry="7" fill="none" stroke={C.amber} strokeDasharray="4 3" transform={`rotate(${-params.alphaDeg - tip} ${width / 2} 85)`} />
           <SideDisc cx={width / 2} cy={85} half={half} alphaDeg={params.alphaDeg} offset={t.offset} normal={t.normal} diameter={params.diameter} />
-          <text x={width / 2} y={t.normal < 0 ? 20 : 132} textAnchor="middle" fontSize="13" fill={C.paper}>
+          <text x={width / 2} y={t.normal < 0 ? 20 : 132} textAnchor="middle" fontSize="13" fill={C.paper} stroke={C.night} strokeWidth="5" paintOrder="stroke">
             {where}
           </text>
           <line x1={px(0)} x2={px(0)} y1={160} y2={275} stroke={C.mist} strokeOpacity="0.25" />
@@ -50,7 +58,14 @@ export function OffCentreScene({ params, onChange }: TwistProps) {
             {[-10, 0, trim, 20, 30].map((a) => <text key={a} x={px(a)} y={292} textAnchor="middle">{a === trim ? trimLabel : a}°</text>)}
             <text x={40} y={156}>C<tspan fontSize="9" dy="3">M</tspan><tspan dy="-3"> = {fmt(t.cm, 3)}</tspan></text>
           </g>
+          <Grab x={width / 2 + half * Math.cos(degToRad(params.alphaDeg))} y={85 - half * Math.sin(degToRad(params.alphaDeg))} label="Drag to tilt the disc"
+            onDrag={(p) => onChange({ ...params, alphaDeg: Math.min(high, Math.max(low, Math.round((Math.atan2(85 - p.y, p.x - width / 2) * 360) / Math.PI) / 2)) })} />
         </svg>
+      </div>
+      <div className="my-2 flex flex-wrap items-center gap-3 text-sm text-mist">
+        <PlayButton clock={clock} />
+        <span>Dashed amber: where the twist would take a disc that was not spinning.</span>
+      </div>
       </div>
       <p className="mb-3 text-sm text-mist">The offset is drawn 5× larger than life. It is only millimetres.</p>
       <TwistControls params={params} onChange={onChange} spin={false} />
@@ -160,7 +175,7 @@ export function WobbleScene() {
       <p className="mb-3 text-sm text-mist">Amber: a mark on the rim. Periwinkle: the disc’s own axis. Heavily slowed.</p>
       <div className="space-y-3">
         <button type="button" className="w-24 border border-white/25 py-1 text-sm hover:border-aqua" onClick={clock.toggle}>{clock.playing ? 'Pause' : 'Play'}</button>
-        <Slider label="How crooked the release" unit="°" value={size} min={0} max={25} step={1} digits={0} color={C.peri} onChange={setSize} />
+        <Slider label="How crooked the release" symbol="δ" unit="°" value={size} min={0} max={25} step={1} digits={0} color={C.peri} onChange={setSize} />
       </div>
     </Scene>
   );

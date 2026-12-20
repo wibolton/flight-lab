@@ -150,12 +150,12 @@ export function Lab({ a, b, compare, setA, setB, setCompare }: Props) {
             ))}
           </div>
           <HandChoice value={p.hand} onChange={(hand) => update({ hand })} />
-          <Slider label="Spin rate" unit="RPM" value={p.rpm} min={150} max={1500} step={10} digits={0} color={thumb} onChange={(rpm) => update({ rpm })} />
+          <Slider label="Spin rate" symbol="ω" unit="RPM" value={p.rpm} min={150} max={1500} step={10} digits={0} color={thumb} onChange={(rpm) => update({ rpm })} />
           <Slider label="Bank (+ right edge down)" symbol="φ" unit="°" value={p.rollDeg} min={-30} max={30} step={1} digits={0} color={thumb} onChange={(rollDeg) => update({ rollDeg })} />
           <Slider label="Nose angle" symbol="β" unit="°" value={p.pitchDeg} min={0} max={20} step={0.5} color={thumb} onChange={(pitchDeg) => update({ pitchDeg })} />
           <Slider label="Launch angle" symbol="θ" unit="°" value={p.launchDeg} min={-5} max={20} step={0.5} color={thumb} onChange={(launchDeg) => update({ launchDeg })} />
           <Slider label="Speed" symbol="v₀" unit="m/s" value={p.speed} min={8} max={30} step={0.5} color={thumb} onChange={(speed) => update({ speed })} />
-          <Slider label="Release height" unit="m" value={p.height} min={0.3} max={2} step={0.1} color={thumb} onChange={(height) => update({ height })} />
+          <Slider label="Release height" symbol="z₀" unit="m" value={p.height} min={0.3} max={2} step={0.1} color={thumb} onChange={(height) => update({ height })} />
           <DiscSliders mass={p.mass} diameter={p.diameter} color={thumb} onChange={update} />
           <p className="text-xs text-mist">Inertia and area follow from mass and diameter. Lift, drag and twist coefficients were measured on the chosen disc’s shape, so for another size treat the result as an estimate.{p.disc === 'driver' && ' The driver’s mass and inertia are assumed, not published.'}{(p.disc === 'putter' || p.disc === 'mid') && ' This disc’s drag is our estimate: the study measured only its lift-to-drag ratio and twist. Its inertia is assumed.'}</p>
           <button type="button" className={chip(p.twist)} aria-pressed={p.twist} onClick={() => update({ twist: !p.twist })}>Air’s twist: {p.twist ? 'on' : 'off'}</button>

@@ -2,12 +2,12 @@ import { Slider } from '../../components/Slider';
 import { Arrow, C } from '../../visualisations/kit';
 import { angleRange, type TwistProps, type TwistState } from './shared';
 
-export function TwistControls({ params, onChange, spin = true }: TwistProps & { spin?: boolean }) {
+export function TwistControls({ params, onChange, spin = true, sliders = true }: TwistProps & { spin?: boolean; sliders?: boolean }) {
   const [low, high] = angleRange(params.disc);
   return (
     <>
-      <Slider label="Angle of attack" symbol="α" unit="°" value={params.alphaDeg} min={low} max={high} step={0.5} color={C.amber} onChange={(alphaDeg) => onChange({ ...params, alphaDeg })} />
-      {spin && <Slider label="Spin rate" unit="RPM" value={params.rpm} min={150} max={1200} step={10} digits={0} onChange={(rpm) => onChange({ ...params, rpm })} />}
+      {sliders && <Slider label="Angle of attack" symbol="α" unit="°" value={params.alphaDeg} min={low} max={high} step={0.5} color={C.amber} onChange={(alphaDeg) => onChange({ ...params, alphaDeg })} />}
+      {sliders && spin && <Slider label="Spin rate" symbol="ω" unit="RPM" value={params.rpm} min={150} max={1200} step={10} digits={0} onChange={(rpm) => onChange({ ...params, rpm })} />}
       {spin && <HandChoice value={params.hand} onChange={(hand) => onChange({ ...params, hand })} />}
     </>
   );
@@ -72,9 +72,9 @@ export function SideDisc({ cx, cy, half, alphaDeg, offset, diameter, normal, pus
 }
 
 /** The disc from behind the thrower, with angular momentum and the twist as arrows. */
-export function BackDisc({ cx, cy, half, bank, momentum, moment, hand, o = () => 1 }: {
+export function BackDisc({ cx, cy, half, bank, momentum, moment, hand, phase = 0, o = () => 1 }: {
   cx: number; cy: number; half: number; bank: number; momentum: number; moment: number;
-  hand: TwistState['hand']; o?: (...k: string[]) => number;
+  hand: TwistState['hand']; phase?: number; o?: (...k: string[]) => number;
 }) {
   const down = hand === 'backhand' ? 1 : -1; // right-hand rule: backhand spin points down
   const phi = (bank * Math.PI) / 180;
@@ -86,7 +86,7 @@ export function BackDisc({ cx, cy, half, bank, momentum, moment, hand, o = () =>
       <line x1={cx - half - 20} x2={cx + half + 20} y1={cy} y2={cy} stroke={C.mist} strokeDasharray="3 5" strokeOpacity="0.5" />
       <g opacity={o('phi', 'Omega')} transform={`rotate(${bank} ${cx} ${cy})`}>
         <ellipse cx={cx} cy={cy} rx={half} ry="9" fill={C.paper} />
-        <circle cx={cx + half - 6} cy={cy} r="4" fill={C.amber} />
+        <circle cx={cx + (half - 6) * Math.cos(phase)} cy={cy + down * 6 * Math.sin(phase)} r="4" fill={C.amber} />
       </g>
       <g opacity={o('Is', 'Omega')}>
         <Arrow x1={cx} y1={cy} x2={tip.x} y2={tip.y} color={C.aqua} width={4} />

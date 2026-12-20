@@ -9,7 +9,7 @@ import { degToRad } from '../../physics/constants';
 import { dragCoefficient, dynamicPressure, liftCoefficient, TRUSTED_ALPHA_DEG } from '../../physics/forces/aerodynamics';
 import { sampleAt, simulateDisc, type DiscFlight } from '../../physics/models/discFlight';
 import { fmt } from '../../utils/format';
-import { Arrow, C, equalFrame, Scene, Transport, type Px } from '../../visualisations/kit';
+import { Grab, Arrow, C, equalFrame, Scene, Transport, type Px } from '../../visualisations/kit';
 import { weight, type AirSceneProps } from './shared';
 
 export const flightPath = (f: DiscFlight, px: Px, py: Px, until = f.flightTime): string =>
@@ -156,6 +156,8 @@ export function WingScene({ params }: AirSceneProps) {
             <Arrow x1={14} y1={24} x2={74} y2={24} color={C.peri} />
             <text x="14" y="48" fill={C.mist} fontSize="12">oncoming air</text>
             <text x={width - 6} y={height - 6} textAnchor="end" fill={C.mist} fontSize="11">flow lines are a sketch, not a simulation</text>
+            <Grab x={cx - r * Math.cos(alpha)} y={cy - r * Math.sin(alpha)} label="Drag to tilt the disc"
+              onDrag={(p) => setAlpha(Math.round(Math.max(-10, Math.min(45, (Math.atan2(cy - p.y, cx - p.x) * 180) / Math.PI))))} />
           </svg>
           <svg width={width} height={chartH} role="img" aria-label={`Lift against speed. Lift equals weight at ${Number.isFinite(balance) ? fmt(balance, 1) : 'no'} metres per second.`}>
             <line x1="34" x2={width - 14} y1={gy(0)} y2={gy(0)} stroke={C.mist} strokeOpacity="0.5" />
@@ -175,6 +177,7 @@ export function WingScene({ params }: AirSceneProps) {
           {Number.isFinite(balance) ? <>At this angle, lift matches weight at <span className="text-paper">{fmt(balance, 1)} m/s</span>.</> : 'At this angle the disc is pushed down, not up.'}
           {Math.abs(alphaDeg) > TRUSTED_ALPHA_DEG && <span className="text-amber"> Beyond ±{TRUSTED_ALPHA_DEG}° these fits are not trustworthy: a real disc stalls.</span>}
         </p>
+        <p className="text-sm text-mist">Drag the amber point on the nose to tilt the disc, or use the slider.</p>
         <Slider label="Angle of attack" symbol="α" unit="°" value={alphaDeg} min={-10} max={45} step={1} digits={0} onChange={setAlpha} />
         <Slider label="Air speed" symbol="v" unit="m/s" value={speed} min={0} max={30} step={0.5} onChange={setSpeed} />
       </div>

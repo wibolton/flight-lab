@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSceneClock } from '../../hooks/useSceneClock';
 import { Eq, M } from '../../components/Eq';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
@@ -6,7 +7,7 @@ import { useSpinClock } from '../../hooks/useSpinClock';
 import { useWidth } from '../../hooks/useWidth';
 import { angularMomentum, massRings, momentOfInertia, rpmToRadPerSec, tiltAfterNudgeDeg } from '../../physics/rotation/spin';
 import { fmt } from '../../utils/format';
-import { Arrow, C, Scene } from '../../visualisations/kit';
+import { Arrow, C, PlayButton, Scene } from '../../visualisations/kit';
 import { angleAt, SLOW, TopDisc, type SpinSceneProps } from './shared';
 
 const button = 'border border-white/25 px-3 py-1 text-sm text-paper hover:border-aqua';
@@ -51,7 +52,7 @@ export function TurningScene({ params, onChange }: SpinSceneProps) {
           </svg>
         </div>
         <button type="button" className={button} onClick={clock.toggle}>{clock.playing ? 'Pause' : 'Play'}</button>
-        <Slider label="Spin rate" unit="RPM" value={params.rpm} min={0} max={1200} step={10} digits={0} onChange={(rpm) => onChange({ ...params, rpm })} />
+        <Slider label="Spin rate" symbol="ω" unit="RPM" value={params.rpm} min={0} max={1200} step={10} digits={0} onChange={(rpm) => onChange({ ...params, rpm })} />
         <Slider label="Marker distance from centre" symbol="r" unit="cm" value={r * 100} min={0} max={params.radius * 100} step={0.1}
           onChange={(cm) => setAt(Math.min(1, cm / 100 / params.radius))} />
       </div>
@@ -66,6 +67,13 @@ export function MassScene({ params, onChange }: SpinSceneProps) {
   const rings = massRings(params, n);
   const sum = rings.reduce((a, b) => a + b.contribution, 0);
   const exact = momentOfInertia(params);
+  const clock = useSceneClock(1.5);
+  const since = Math.min(3, clock.time % 4); // s into the race, with a pause at the end
+  const even = momentOfInertia({ ...params, rim: 0 });
+  const racers = [
+    { name: 'Even plate, f = 0', rim: 0, inertia: even, color: C.paper },
+    { name: `Yours, f = ${Math.round(params.rim * 100)}%`, rim: params.rim, inertia: exact, color: C.aqua },
+  ].map((r) => ({ ...r, turned: 0.5 * 5 * (even / r.inertia) * since ** 2 }));
   const top = Math.max(...rings.map((x) => x.contribution));
 
   const discH = 240;
@@ -88,6 +96,18 @@ export function MassScene({ params, onChange }: SpinSceneProps) {
         <p>All of a thin rim sits at <M>R</M>, giving <M>{'m_rR^2'}</M>. With a share <M>f</M> of the mass in the rim the two add to the formula above. Make the rings thinner and watch the sum close on it.</p>
       </>}>
       <div className="space-y-3">
+        <div ref={clock.ref}>
+          <p className="text-sm text-mist">The race: both discs start still and get the same twist. The one with more out at the rim falls behind.</p>
+          <svg viewBox="0 0 320 130" className="mx-auto block w-full max-w-md" role="img" aria-label="Two discs given the same torque. The one with a larger moment of inertia turns less.">
+            {racers.map((r, i) => (
+              <g key={r.name}>
+                <TopDisc cx={80 + i * 160} cy={55} r={45} angle={r.turned} rim={r.rim} color={r.color} />
+                <text x={80 + i * 160} y={118} textAnchor="middle" fontSize="11" fill={r.color}>{r.name}: {fmt(r.turned / (2 * Math.PI), 1)} turns</text>
+              </g>
+            ))}
+          </svg>
+          <PlayButton clock={clock} />
+        </div>
         <div ref={ref} className="w-full overflow-hidden">
           <svg width={width} height={discH} role="img" aria-label={`Disc cut into ${n} rings, ${Math.round(params.rim * 100)} percent of its mass in the rim.`}>
             {rings.map((ring, i) => (
@@ -111,7 +131,7 @@ export function MassScene({ params, onChange }: SpinSceneProps) {
           {hi === null ? 'Point at a ring or bar to read it.' : <>Ring {hi + 1}: r = {fmt(rings[hi].radius * 100, 1)} cm, mass {fmt(rings[hi].mass * 1000, 1)} g, adds {fmt((rings[hi].contribution / sum) * 100, 1)}% of I</>}
         </p>
         <Slider label="Share of mass in the rim" symbol="f" unit="%" value={params.rim * 100} min={0} max={100} step={1} digits={0} onChange={(v) => onChange({ ...params, rim: v / 100 })} />
-        <Slider label="Number of rings" unit="" value={n} min={3} max={40} step={1} digits={0} onChange={(v) => { setN(v); setPicked(null); }} />
+        <Slider label="Number of rings" symbol="N" unit="" value={n} min={3} max={40} step={1} digits={0} onChange={(v) => { setN(v); setPicked(null); }} />
       </div>
     </Scene>
   );
@@ -120,12 +140,15 @@ export function MassScene({ params, onChange }: SpinSceneProps) {
 export function NudgeScene({ params }: SpinSceneProps) {
   const [ref, width] = useWidth<HTMLDivElement>(640);
   const [impulse, setImpulse] = useState(0.05);
-  const [slow, setSlow] = useState(100);
-  const [hit, setHit] = useState(true);
+  const [slow, setSlow] = useState(0);
+  const clock = useSceneClock(3);
+  const HIT = 1.2;
+  const since = (clock.time % 5) - HIT; // s since the knock, negative just before it
+  const hit = since >= 0;
   const inertia = momentOfInertia(params);
   const cases = [
-    { name: 'Slow spin', rpm: slow, color: C.amber },
-    { name: 'Fast spin', rpm: params.rpm, color: C.aqua },
+    { name: 'Other disc', rpm: slow, color: C.amber },
+    { name: 'Spinning disc', rpm: params.rpm, color: C.aqua },
   ].map((c) => {
     const L = angularMomentum(inertia, rpmToRadPerSec(c.rpm));
     return { ...c, L, tilt: tiltAfterNudgeDeg(L, impulse) };
@@ -143,13 +166,13 @@ export function NudgeScene({ params }: SpinSceneProps) {
       equation={<>
         <Eq tex="\mathbf L=I\boldsymbol\omega\qquad\mathbf L'=\mathbf L+\mathbf J" />
         <Eq tex="\tan\delta=\frac{J}{I\omega}" />
-        <Eq tex={`\\delta_{\\text{slow}}=${fmt(cases[0].tilt, 1)}^\\circ,\\;\\;\\delta_{\\text{fast}}=${fmt(cases[1].tilt, 1)}^\\circ`} />
+        <Eq tex={`\\delta_{\\text{other}}=${fmt(cases[0].tilt, 1)}^\\circ,\\;\\;\\delta_{\\text{spinning}}=${fmt(cases[1].tilt, 1)}^\\circ`} />
       </>}
       algebra={<>
         <p>Torque changes angular momentum, <M>{'\\boldsymbol\\tau=d\\mathbf L/dt'}</M>. A sharp knock is a torque acting briefly, so it adds <M>{'\\mathbf J=\\int\\boldsymbol\\tau\\,dt'}</M>. With <M>{'\\mathbf J'}</M> in the plane of the disc it is at right angles to <M>{'\\mathbf L'}</M>, which gives the tangent above.</p>
         <p><M>\delta</M> is the turn in the angular momentum. The disc does not jump there: it wobbles around the new direction, which Experiment 04 takes up.</p>
       </>}>
-      <div className="space-y-3">
+      <div ref={clock.ref} className="space-y-3">
         <div ref={ref} className="w-full overflow-hidden">
           <svg width={width} height={height} role="img"
             aria-label={cases.map((c) => `${c.name}, ${fmt(c.rpm, 0)} RPM: angular momentum turns ${fmt(c.tilt, 1)} degrees`).join('. ')}>
@@ -158,12 +181,18 @@ export function NudgeScene({ params }: SpinSceneProps) {
               const tipX = x + j * k;
               const tipY = baseY - c.L * k;
               const tilt = hit ? c.tilt : 0;
+              // With spin the axis circles the new momentum. With none there is nothing to circle: the disc keeps turning over.
+              const lean = !hit || impulse === 0 ? 0 : c.L > 0 ? c.tilt * (1 - Math.cos(since * Math.max(2, c.rpm / 80))) : since * impulse * 2400;
+              const spot = (c.rpm / 60) * clock.time * 0.6;
+              const rx = Math.min(56, half * 0.32);
               return (
                 <g key={c.name}>
                   <text x={half * i + 8} y="18" fill={c.color} fontSize="13">{c.name} · {fmt(c.rpm, 0)} RPM</text>
-                  <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${x}px ${baseY}px`, transition: 'transform 0.6s ease' }}>
-                    <ellipse cx={x} cy={baseY} rx={Math.min(56, half * 0.32)} ry="9" fill={C.paper} fillOpacity="0.85" />
+                  <g transform={`rotate(${lean} ${x} ${baseY})`}>
+                    <ellipse cx={x} cy={baseY} rx={rx} ry="9" fill={C.paper} fillOpacity="0.85" />
+                    <circle cx={x + rx * 0.8 * Math.cos(spot * 2 * Math.PI)} cy={baseY + 6 * Math.sin(spot * 2 * Math.PI)} r="3.5" fill={c.color} />
                   </g>
+                  {!hit && impulse > 0 && <circle cx={x - 60 * (-since / HIT)} cy={tipY} r="6" fill={C.peri} />}
                   <line x1={half * i + 12} x2={half * i + half - 12} y1={baseY} y2={baseY} stroke={C.mist} strokeDasharray="3 5" strokeOpacity="0.5" />
                   {c.L > 0 && <Arrow x1={x} y1={baseY} x2={x} y2={tipY} color={c.color} width={3} label="L" />}
                   {j > 0 && <Arrow x1={x} y1={tipY} x2={tipX} y2={tipY} color={C.peri} width={3} label="J" />}
@@ -174,9 +203,9 @@ export function NudgeScene({ params }: SpinSceneProps) {
             })}
           </svg>
         </div>
-        <button type="button" className={button} onClick={() => setHit((h) => !h)}>{hit ? 'Undo the knock' : 'Knock both discs'}</button>
-        <Slider label="Size of the knock" symbol="J" unit="N m s" value={impulse} min={0} max={0.15} step={0.005} digits={3} color={C.peri} onChange={(v) => { setImpulse(v); setHit(true); }} />
-        <Slider label="Slow disc spin" unit="RPM" value={slow} min={0} max={600} step={10} digits={0} color={C.amber} onChange={setSlow} />
+        <PlayButton clock={clock} />
+        <Slider label="Size of the knock" symbol="J" unit="N m s" value={impulse} min={0} max={0.15} step={0.005} digits={3} color={C.peri} onChange={setImpulse} />
+        <Slider label="Spin of the other disc" symbol="ω" unit="RPM" value={slow} min={0} max={600} step={10} digits={0} color={C.amber} onChange={setSlow} />
       </div>
     </Scene>
   );

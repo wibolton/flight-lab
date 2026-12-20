@@ -57,9 +57,8 @@ export function Lab({ a, b, setA, setB }: { a: Solver; b: Solver; setA: (s: Solv
                 </button>
               ))}
             </div>
-            <Slider label="Step size (longer →)" unit="" value={SIZES.indexOf(s.h)} min={0} max={SIZES.length - 1} step={1} digits={0} color={COLORS[i]}
+            <Slider label="Step size (longer →)" symbol="h" unit="s" shown={String(s.h)} value={SIZES.indexOf(s.h)} min={0} max={SIZES.length - 1} step={1} digits={0} color={COLORS[i]}
               onChange={(n) => change({ ...s, h: SIZES[n] })} />
-            <p className="num text-sm text-mist">h = {s.h} s</p>
           </fieldset>
         ))}
         <Slider label="Speed" symbol="v₀" unit="m/s" value={t.speed} min={8} max={25} step={0.5} onChange={(speed) => update({ speed })} />

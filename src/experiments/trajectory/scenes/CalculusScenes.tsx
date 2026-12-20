@@ -132,7 +132,7 @@ export function FallScene({ params }: SceneProps) {
             })}
           </svg>
         </div>
-        <Slider label="Gravity switched on" unit="%" value={Math.round(amount * 100)} min={0} max={100} step={1} digits={0}
+        <Slider label="Gravity switched on" symbol="g" unit="%" value={Math.round(amount * 100)} min={0} max={100} step={1} digits={0}
           onChange={(v) => setManual(v / 100)} />
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <button type="button" className="border border-white/25 px-3 py-1" onClick={() => { setManual(null); loop.seek(0); if (!loop.playing) loop.toggle(); }}>

@@ -91,3 +91,26 @@ export function Scene({ step, title, lead, children, equation, algebra }: {
     </section>
   );
 }
+
+/** A point to drag, for things that hold still. Pointer only: always give a slider that does the same job. */
+export function Grab({ x, y, label, onDrag, onGrab }: {
+  x: number; y: number; label: string; onDrag: (p: { x: number; y: number }) => void; onGrab?: () => void;
+}) {
+  return (
+    <g aria-hidden="true" className="cursor-grab active:cursor-grabbing" style={{ touchAction: 'none' }}
+      onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); onGrab?.(); }}
+      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) onDrag(svgPoint(e)); }}>
+      <title>{label}</title>
+      <circle cx={x} cy={y} r="18" fill="transparent" />
+      <circle cx={x} cy={y} r="9" fill={C.amber} fillOpacity="0.3" stroke={C.amber} strokeWidth="2" />
+    </g>
+  );
+}
+
+export function PlayButton({ clock }: { clock: { playing: boolean; toggle: () => void } }) {
+  return (
+    <button type="button" onClick={clock.toggle} className="w-20 border border-white/25 py-1 text-sm text-paper hover:border-aqua">
+      {clock.playing ? 'Pause' : 'Play'}
+    </button>
+  );
+}

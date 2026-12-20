@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { M } from '../../components/Eq';
+import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { useLoop } from '../../hooks/useLoop';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -127,7 +128,7 @@ export function Anatomy({ params, onChange }: Props) {
         <p className="num text-sm text-aqua-deep">0</p>
         <h3 className="display mt-1 text-3xl">Meet the variables</h3>
         <p className="mt-3 text-lg leading-relaxed text-ink-soft">
-          Every symbol is something you can point at. Pick one to light it up, or drag the two handles to change the throw.
+          Every symbol is something you can point at. Pick one to light it up, or change the throw with the sliders or by dragging the two handles.
         </p>
         <ul className="mt-4 grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-3">
           {VARIABLES.map((v) => (
@@ -150,7 +151,7 @@ export function Anatomy({ params, onChange }: Props) {
 
       <div className="min-w-0 self-start bg-midnight p-3 text-paper sm:p-5">
         <p className="min-h-12 text-mist" aria-live={touring ? 'off' : 'polite'}>
-          {current ? <><span className="text-paper"><M>{current.tex}</M></span> — {current.meaning}</> : 'Drag the handles, or choose a symbol.'}
+          {current ? <><span className="text-paper"><M>{current.tex}</M></span> — {current.meaning}</> : 'Use the sliders, drag the handles, or choose a symbol.'}
         </p>
         <div ref={ref} className="w-full overflow-hidden">
           <svg width={width} height={height} role="group" aria-label="Annotated diagram of a throw">
@@ -233,6 +234,14 @@ export function Anatomy({ params, onChange }: Props) {
           </svg>
         </div>
         <Transport loop={loop} duration={s.flightTime} />
+        <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+          <Slider label="launch speed" symbol="v_0" unit="m/s" value={params.speed} min={0} max={40} step={0.5} color={C.amber}
+            onChange={(v) => { setTouring(false); setSelected('v0'); setLaunch(v, params.angleDeg); }} />
+          <Slider label="launch angle" symbol="θ" unit="°" value={params.angleDeg} min={-20} max={90} step={1} digits={0}
+            onChange={(v) => { setTouring(false); setSelected('theta'); setLaunch(params.speed, v); }} />
+          <Slider label="release height" symbol="z_0" unit="m" value={params.height} min={0} max={20} step={0.1}
+            onChange={(v) => { setTouring(false); setSelected('z0'); setHeight(v); }} />
+        </div>
       </div>
     </section>
   );

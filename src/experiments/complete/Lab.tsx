@@ -68,7 +68,8 @@ export function Lab({ a, b, setA, setB }: { a: Throw; b: Throw; setA: (t: Throw)
         </div>
 
         <fieldset className="space-y-2 border-l-2 pl-3" style={{ borderColor: COLORS[sel] }}>
-          <legend className="eyebrow">Where the air’s numbers come from</legend>
+          <legend className="eyebrow">Which disc and measurements to model</legend>
+          <p className="text-sm text-mist">The lift, drag and pitching coefficients (how strongly the air pushes on the disc) come from one of these sources. {compare ? `Pick one for ${sel === 0 ? 'A' : 'B'}.` : 'Pick one.'}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={t.coefficients === 'fit'} onClick={() => set(withCoefficients(t, 'fit'))} className={toggle}>Filmed flights: ultimate frisbee</button>
             {(Object.keys(DISCS) as DiscId[]).map((id) => (

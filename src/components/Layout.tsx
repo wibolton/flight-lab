@@ -49,7 +49,7 @@ export function Layout() {
           <p>Flight Lab — mathematics you can throw. Runs entirely in your browser.</p>
           <p>Models are educational idealisations, not CFD.</p>
         </div>
-        <p className="mx-auto mt-6 max-w-7xl text-xs opacity-80">Small print: this site counts visits with <a href="https://www.goatcounter.com/" rel="noopener" className="underline">GoatCounter</a>, a privacy-friendly counter that doesn't use cookies or follow you around other sites. Nothing you do on this page is stored on your device.</p>
+        <p className="mx-auto mt-6 max-w-7xl text-xs opacity-80">Small print: this site counts visits with <a href="https://www.goatcounter.com/" rel="noopener" className="underline">GoatCounter</a>, a privacy-friendly counter that doesn't use cookies or follow you around other sites. It doesn't store anything on your device; GoatCounter only counts anonymous page visits.</p>
       </footer>
     </>
   );

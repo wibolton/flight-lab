@@ -20,6 +20,10 @@ export function Layout() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-midnight/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-5 py-3">
           <Link to="/" className="display text-xl">Flight&nbsp;Lab</Link>
+          <a href="https://www.buymeacoffee.com/willjesuis" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee"
+            className="ml-auto flex items-center gap-2 border border-amber px-3 py-1 text-sm text-amber hover:bg-amber hover:text-midnight xl:order-last xl:ml-0">
+            <span aria-hidden="true">☕</span><span className="hidden min-[420px]:inline">Buy me a coffee</span>
+          </a>
           <button type="button" className="eyebrow py-1 xl:hidden" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
             {open ? 'Close' : 'Menu'}
           </button>

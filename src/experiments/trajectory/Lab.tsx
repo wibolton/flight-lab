@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { M } from '../../components/Eq';
 import { Slider } from '../../components/Slider';
+import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
 import { GRAVITY } from '../../physics/constants';
 import {
@@ -39,7 +40,8 @@ export function Lab({ a, b, compare, setA, setB, setCompare }: LabProps) {
   const throws: Throw[] = [{ label: 'A', color: AQUA, params: a }];
   if (compare) throws.push({ label: 'B', color: PERI, dash: DASH, params: b });
   const duration = Math.max(...throws.map((t) => flightTime(t.params)));
-  const clock = usePlayback(duration);
+  const [viewRef, inView] = useInView<HTMLDivElement>();
+  const clock = usePlayback(duration, inView);
 
   const active = compare && editing === 'B' ? 'B' : 'A';
   const params = active === 'A' ? a : b;
@@ -106,7 +108,7 @@ export function Lab({ a, b, compare, setA, setB, setCompare }: LabProps) {
           </button>
         </div>
 
-        <div className="order-1 min-w-0 lg:order-2">
+        <div ref={viewRef} className="order-1 min-w-0 lg:order-2">
           <TrajectoryPlot throws={throws} time={clock.time} vectors={vectors} />
           {flightTime(params) === 0 && <p className="text-amber">Throw {active} starts on the ground without upward velocity, so it lands immediately.</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

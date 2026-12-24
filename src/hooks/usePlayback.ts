@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from './useReducedMotion';
 
-/** A simulation clock running from 0 to `duration` seconds of model time. */
-export function usePlayback(duration: number) {
+/** A simulation clock running from 0 to `duration` seconds of model time. It advances only while `active`. */
+export function usePlayback(duration: number, active: boolean) {
   const reduced = useReducedMotion();
   const [time, setTime] = useState(() => (reduced ? duration : 0));
   const [playing, setPlaying] = useState(!reduced);
@@ -10,7 +10,7 @@ export function usePlayback(duration: number) {
   const last = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !active) return;
     let frame = 0;
     last.current = null;
     const tick = (now: number) => {
@@ -21,7 +21,7 @@ export function usePlayback(duration: number) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, duration]);
+  }, [playing, active, speed, duration]);
 
   useEffect(() => {
     if (playing && time >= duration) setPlaying(false);

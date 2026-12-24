@@ -123,7 +123,7 @@ export function Anatomy({ params, onChange }: Props) {
   const arc = 34;
 
   return (
-    <section ref={viewRef} aria-label="The variables, drawn" className="grid grid-cols-[minmax(0,1fr)] content-start gap-x-10 gap-y-4 border-t border-ink/20 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+    <section aria-label="The variables, drawn" className="grid grid-cols-[minmax(0,1fr)] content-start gap-x-10 gap-y-4 border-t border-ink/20 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
       <div>
         <p className="num text-sm text-aqua-deep">0</p>
         <h3 className="display mt-1 text-3xl">Meet the variables</h3>
@@ -149,7 +149,7 @@ export function Anatomy({ params, onChange }: Props) {
         </button>
       </div>
 
-      <div className="min-w-0 self-start bg-midnight p-3 text-paper sm:p-5">
+      <div ref={viewRef} className="min-w-0 self-start bg-midnight p-3 text-paper sm:p-5">
         <p className="min-h-12 text-mist" aria-live={touring ? 'off' : 'polite'}>
           {current ? <><span className="text-paper"><M>{current.tex}</M></span> — {current.meaning}</> : 'Use the sliders, drag the handles, or choose a symbol.'}
         </p>

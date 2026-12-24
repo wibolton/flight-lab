@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Slider } from '../../components/Slider';
+import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
 import { useWidth } from '../../hooks/useWidth';
 import { DISCS, type DiscId } from '../../physics/forces/discData';
@@ -101,7 +102,8 @@ export function Lab({ a, b, compare, setA, setB, setCompare }: Props) {
   const views: View[] = [{ label: compare ? 'Throw A' : 'This throw', color: C.aqua, flight: flightA }];
   if (compare) views.push({ label: 'Throw B', color: C.peri, dash: '9 5', flight: flightB });
   const duration = Math.max(...views.map((v) => v.flight.flightTime));
-  const play = usePlayback(duration);
+  const [viewRef, inView] = useInView<HTMLDivElement>();
+  const play = usePlayback(duration, inView);
 
   const active = compare && editing === 'B' ? 1 : 0;
   const p = active ? b : a;
@@ -164,7 +166,7 @@ export function Lab({ a, b, compare, setA, setB, setCompare }: Props) {
           </button>
         </div>
 
-        <div className="order-1 min-w-0 lg:order-2">
+        <div ref={viewRef} className="order-1 min-w-0 lg:order-2">
           <Paths views={views} time={play.time} />
           <div className="mt-3 flex items-center gap-3 text-sm">
             <button type="button" onClick={play.toggle} className="w-20 shrink-0 border border-white/25 py-1 hover:border-aqua">{play.playing ? 'Pause' : 'Play'}</button>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Slider } from '../../components/Slider';
+import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
 import { TRUSTED_ALPHA_DEG } from '../../physics/forces/aerodynamics';
 import { DEFAULT_THROW, sampleAt, simulateDisc, type DiscFlight, type DiscThrow, type FlightSample } from '../../physics/models/discFlight';
@@ -30,7 +31,8 @@ export function Lab({ params: a, onChange: setA, b, compare, setB, setCompare }:
   const throws: DiscThrowView[] = [{ label: 'A', color: C.aqua, params: a, flight: flightA }];
   if (compare) throws.push({ label: 'B', color: C.peri, dash: DASH, params: b, flight: flightB });
   const duration = Math.max(...throws.map((t) => t.flight.flightTime));
-  const clock = usePlayback(duration);
+  const [viewRef, inView] = useInView<HTMLDivElement>();
+  const clock = usePlayback(duration, inView);
 
   const active = compare && editing === 'B' ? 1 : 0;
   const params = active ? b : a;
@@ -95,7 +97,7 @@ export function Lab({ params: a, onChange: setA, b, compare, setB, setCompare }:
           </button>
         </div>
 
-        <div className="order-1 min-w-0 lg:order-2">
+        <div ref={viewRef} className="order-1 min-w-0 lg:order-2">
           <DiscFlightPlot throws={throws} active={active} time={clock.time} />
           {throws.map((t) => !t.flight.landed && (
             <p key={t.label} className="text-amber">{compare ? `Throw ${t.label} is s` : 'S'}till airborne when the simulation stops at 30 s.</p>

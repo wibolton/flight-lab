@@ -73,7 +73,7 @@ export function MeetVariables({ intro, variables, label, height, draw, controls,
   const current = variables.find((v) => v.key === selected);
 
   return (
-    <section ref={viewRef} aria-label="The new variables, drawn" className="grid grid-cols-[minmax(0,1fr)] content-start gap-x-10 gap-y-4 border-t border-ink/20 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+    <section aria-label="The new variables, drawn" className="grid grid-cols-[minmax(0,1fr)] content-start gap-x-10 gap-y-4 border-t border-ink/20 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
       <div>
         <p className="num text-sm text-aqua-deep">0</p>
         <h3 className="display mt-1 text-3xl">Meet the new variables</h3>
@@ -97,7 +97,7 @@ export function MeetVariables({ intro, variables, label, height, draw, controls,
         </button>
       </div>
 
-      <div className="min-w-0 self-start bg-midnight p-3 text-paper sm:p-5">
+      <div ref={viewRef} className="min-w-0 self-start bg-midnight p-3 text-paper sm:p-5">
         <p className="min-h-20 text-mist" aria-live={touring ? 'off' : 'polite'}>
           {active
             ? <><span className="text-paper">You are changing: {active.label.toLowerCase()}.</span> {active.explain}</>

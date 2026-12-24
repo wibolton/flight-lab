@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Eq, M } from '../../components/Eq';
 import { Slider } from '../../components/Slider';
+import { useInView } from '../../hooks/useInView';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWidth } from '../../hooks/useWidth';
 import { degToRad, radToDeg } from '../../physics/constants';
@@ -15,11 +16,12 @@ const U_MAX = 2; // largest tan(theta) on the graph
 export function LongestThrow({ params }: { params: ProjectileParams }) {
   const [ref, width] = useWidth<HTMLDivElement>(640);
   const reduced = useReducedMotion();
+  const [viewRef, inView] = useInView<HTMLDivElement>();
   const [fraction, setFraction] = useState(reduced ? 0.8 : START);
   const [sweeping, setSweeping] = useState(!reduced);
 
   useEffect(() => {
-    if (!sweeping) return;
+    if (!sweeping || !inView) return;
     let frame = 0;
     let last: number | null = null;
     const tick = (now: number) => {
@@ -30,7 +32,7 @@ export function LongestThrow({ params }: { params: ProjectileParams }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [sweeping]);
+  }, [sweeping, inView]);
   useEffect(() => {
     if (fraction >= 1) setSweeping(false);
   }, [fraction]);
@@ -92,6 +94,7 @@ export function LongestThrow({ params }: { params: ProjectileParams }) {
           <p>On flat ground <M>z_0=0</M>, so <M>{'\\tan\\theta^*=1'}</M>: the familiar 45°. Any height makes the square root bigger than <M>v_0</M>, so the angle drops below 45°.</p>
         </>}>
         <div className="space-y-3">
+          <div ref={viewRef}>
           <div ref={ref} className="w-full overflow-hidden">
             <svg width={width} height={sceneH} role="img"
               aria-label={`Flag at ${fmt(R, 1)} metres. ${hits.length ? `Reached at ${hits.map((a) => `${fmt(a, 0)} degrees`).join(' and ')}.` : 'Out of reach.'}`}>
@@ -122,6 +125,7 @@ export function LongestThrow({ params }: { params: ProjectileParams }) {
                 top: {fmt(top, 1)} m at {fmt(topAngle, 1)}°
               </text>
             </svg>
+          </div>
           </div>
           <Slider label="Flag distance" symbol="R" unit="m" value={Number(R.toFixed(2))} min={Number((0.4 * rMax).toFixed(2))} max={Number(rMax.toFixed(2))} step={0.01}
             onChange={(x) => { setSweeping(false); setFraction(x >= rMax - 0.05 ? 1 : x / rMax); }} />

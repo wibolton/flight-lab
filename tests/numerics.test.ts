@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_THROW, simulateDisc } from '../src/physics/models/discFlight';
 import { discError, referenceDisc, rk4Probes, discStart, solveCircle, solveDisc, stepCount } from '../src/physics/models/numerics';
 import { magnitude, sub } from '../src/physics/vector';
+import { run } from '../src/experiments/numerics/Lab';
 
 const T = simulateDisc(DEFAULT_THROW).flightTime;
 const ref = referenceDisc(DEFAULT_THROW, T).at(-1)!;
@@ -45,5 +46,12 @@ describe('stability on a circle', () => {
   it('RK4 shrinks slowly below h w = 2.83 and blows up above it', () => {
     expect(radius('rk4', 1, 1, 50)).toBeLessThan(1);
     expect(radius('rk4', 1, 3, 90)).toBeGreaterThan(100);
+  });
+});
+
+describe('the lab’s gap to the reference', () => {
+  it('is not inflated between the ends by the reference’s own step spacing', () => {
+    const { gaps, final } = run(DEFAULT_THROW, { method: 'rk4', h: 0.1 });
+    expect(Math.max(...gaps)).toBeLessThan(final * 2);
   });
 });

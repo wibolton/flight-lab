@@ -15,7 +15,7 @@ const ASSUMPTIONS = [
   'The disc is rigid and symmetrical about its axis.',
   'Coefficients depend only on angle of attack. Real ones also change with speed and spin.',
   'The sideways (Magnus) force on a spinning disc is left out, as in Hummel’s model.',
-  'The coefficients were measured or fitted for angles from about −10° to 30°. Outside that they are extrapolated.',
+  'The coefficients were measured or fitted for angles from about −10° to 30° (−5° to 15° for the golf discs). Outside that they are guesswork.',
   'The wind-tunnel discs have no rolling moment, and their damping and spin-down are borrowed from the frisbee fit. So is the golf discs’ distribution of mass.',
   'The wind is steady and the same at every height. There are no gusts, and the flight ends at the ground with no bounce or skip.',
 ];

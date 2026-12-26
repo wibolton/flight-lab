@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Slider } from '../../components/Slider';
 import { useWidth } from '../../hooks/useWidth';
 import { DEFAULT_THROW, simulateDisc, type DiscThrow } from '../../physics/models/discFlight';
-import { METHOD_INFO, METHODS, referenceDisc, solveDisc } from '../../physics/models/numerics';
+import { METHOD_INFO, METHODS, positionAt, referenceDisc, solveDisc } from '../../physics/models/numerics';
 import { magnitude, sub } from '../../physics/vector';
 import { fmt } from '../../utils/format';
 import { C } from '../../visualisations/kit';
@@ -17,9 +17,9 @@ export function run(t: DiscThrow, solver: Solver) {
   const duration = simulateDisc(t).flightTime;
   const reference = referenceDisc(t, duration);
   const states = solveDisc(solver.method, t, solver.h, duration);
-  // Compare only at the method's own steps, so no interpolation gets counted as error.
-  const last = reference.length - 1;
-  const gaps = states.map((s) => magnitude(sub(s.position, reference[Math.min(last, Math.round((s.time / duration) * last))].position)));
+  // Compare at the method's own times. The reference is interpolated between its 1 ms steps, which costs a few
+  // micrometres; taking its nearest step instead would be out by millimetres, more than RK4's own error.
+  const gaps = states.map((s) => magnitude(sub(s.position, positionAt(reference, s.time))));
   const steps = states.length - 1;
   return { duration, reference, states, gaps, steps, calls: steps * METHOD_INFO[solver.method].evals, final: gaps[steps] };
 }

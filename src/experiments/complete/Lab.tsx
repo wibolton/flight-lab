@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { useLoop } from '../../hooks/useLoop';
-import { DISCS, type DiscId } from '../../physics/forces/discData';
-import { at, simulate, type Flight, type Sample, type Terms, type Throw } from '../../physics/models/completeFlight';
+import { DATA_RANGE_DEG, DISCS, type DiscId } from '../../physics/forces/discData';
+import { at, simulate, type Coefficients, type Flight, type Sample, type Terms, type Throw } from '../../physics/models/completeFlight';
 import { fmt } from '../../utils/format';
 import { C, Transport } from '../../visualisations/kit';
 import { LineChart } from '../../visualisations/LineChart';
@@ -20,15 +20,18 @@ const toggle = 'border border-white/20 px-2 py-1 text-sm text-mist aria-pressed:
 const side = (m: number) => `${fmt(Math.abs(m), 1)} m ${m >= 0 ? 'right' : 'left'}`;
 
 /** Share of the flight spent outside the angles the measurements cover. */
-const outside = (f: Flight) => f.samples.filter((s) => s.alphaDeg < -10 || s.alphaDeg > 30).length / f.samples.length;
+const outside = (f: Flight, c: Coefficients) => {
+  const [low, high] = c === 'fit' ? DATA_RANGE_DEG : DISCS[c].range;
+  return f.samples.filter((s) => s.alphaDeg < low || s.alphaDeg > high).length / f.samples.length;
+};
 
-const ROWS: [string, (f: Flight) => string][] = [
+const ROWS: [string, (f: Flight, c: Coefficients) => string][] = [
   ['Distance', (f) => `${fmt(f.distance, 1)} m`],
   ['Ends', (f) => side(f.finalSide)],
   ['Time in the air', (f) => `${fmt(f.flightTime, 2)} s`],
   ['Highest point', (f) => `${fmt(f.maxHeight, 1)} m`],
   ['Spin at the end', (f) => `${fmt(f.samples[f.samples.length - 1].spin, 0)} rad/s`],
-  ['Time outside measured angles', (f) => `${fmt(outside(f) * 100, 0)}%`],
+  ['Time outside measured angles', (f, c) => `${fmt(outside(f, c) * 100, 0)}%`],
 ];
 
 const CHARTS: [string, string, (s: Sample) => number][] = [
@@ -158,15 +161,15 @@ export function Lab({ a, b, setA, setB }: { a: Throw; b: Throw; setA: (t: Throw)
               {ROWS.map(([name, get]) => (
                 <tr key={name} className="border-t border-white/10">
                   <th scope="row" className="py-2 pr-3 font-normal text-mist">{name}</th>
-                  {flights.map((f, i) => <td key={i} className="num py-2 pl-3 text-right">{get(f)}</td>)}
+                  {flights.map((f, i) => <td key={i} className="num py-2 pl-3 text-right">{get(f, throws[i].coefficients)}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {flights.some((f) => outside(f) > 0.1) && (
+        {flights.some((f, i) => outside(f, throws[i].coefficients) > 0.1) && (
           <p role="status" className="mt-3 text-sm text-amber">
-            More than a tenth of a flight here is at angles of attack outside −10° to 30°. The coefficients are guesswork there.
+            More than a tenth of a flight here is at angles of attack outside the measured range (−10° to 30° for the ultimate frisbee, −5° to 15° for the golf discs). The coefficients are guesswork there.
           </p>
         )}
 

@@ -5,7 +5,7 @@ import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { useLoop } from '../../hooks/useLoop';
 import { useWidth } from '../../hooks/useWidth';
-import { discError, discStart, METHOD_INFO, METHODS, rk4Probes, solveCircle, solveDisc, stepCount } from '../../physics/models/numerics';
+import { discError, discStart, METHOD_INFO, METHODS, referenceDisc, rk4Probes, solveCircle, solveDisc, stepCount } from '../../physics/models/numerics';
 import { magnitude } from '../../physics/vector';
 import { fmt } from '../../utils/format';
 import { Arrow, C, PlayButton, Scene, Transport } from '../../visualisations/kit';
@@ -57,7 +57,7 @@ export function WalkScene() {
 export function LeapScene() {
   const [h, setH] = useState(0.8);
   const [ref, width] = useWidth<HTMLDivElement>(600);
-  const truth = SCENE_REF.filter((s) => s.time <= h + 1e-9);
+  const truth = referenceDisc(SCENE_THROW, h); // ends exactly at h, unlike a slice of SCENE_REF
   const truthEnd = truth[truth.length - 1];
   const probes = rk4Probes(SCENE_THROW, discStart(SCENE_THROW), h);
   const results = METHODS.map((m) => ({ m, states: solveDisc(m, SCENE_THROW, h, h), e: discError(m, SCENE_THROW, h, h, truthEnd) }));

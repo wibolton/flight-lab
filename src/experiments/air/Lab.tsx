@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { chip } from '../../components/chip';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
@@ -13,9 +14,6 @@ import { DEFAULT_THROW_B } from './presets';
 import type { AirSceneProps } from './shared';
 
 const DASH = '9 5';
-const chip = (on: boolean) =>
-  `border px-3 py-1 text-sm transition-colors ${on ? 'border-aqua bg-aqua/15 text-paper' : 'border-white/20 text-mist hover:text-paper'}`;
-
 /** `params` is throw A, which the scenes above share; `b` is only flown when comparing. */
 interface Props extends AirSceneProps {
   b: DiscThrow;

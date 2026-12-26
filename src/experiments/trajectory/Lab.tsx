@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { M } from '../../components/Eq';
+import { chip } from '../../components/chip';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
@@ -17,9 +18,6 @@ const AQUA = '#1fa99c';
 const AMBER = '#b9822f';
 const PERI = '#7385e0';
 const DASH = '9 5';
-
-const chip = (on: boolean) =>
-  `border px-3 py-1 text-sm transition-colors ${on ? 'border-aqua bg-aqua/15 text-paper' : 'border-white/20 text-mist hover:text-paper'}`;
 
 const VECTOR_LABELS = [
   ['position', 'Position r'], ['velocity', 'Velocity v'], ['components', 'Velocity components'], ['acceleration', 'Acceleration a'],

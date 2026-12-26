@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { chip } from '../../components/chip';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { usePlayback } from '../../hooks/usePlayback';
@@ -11,9 +12,6 @@ import { C } from '../../visualisations/kit';
 import { LineChart, type Series } from '../../visualisations/LineChart';
 import { DiscSliders, HandChoice } from './parts';
 import { DEFAULT_SPIN_THROW_B } from './presets';
-
-const chip = (on: boolean) =>
-  `border px-3 py-1 text-sm transition-colors ${on ? 'border-aqua bg-aqua/15 text-paper' : 'border-white/20 text-mist hover:text-paper'}`;
 
 interface Props {
   a: SpinThrow;

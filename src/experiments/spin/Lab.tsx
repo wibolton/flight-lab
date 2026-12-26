@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { chip } from '../../components/chip';
 import { Slider } from '../../components/Slider';
 import { useInView } from '../../hooks/useInView';
 import { useSpinClock } from '../../hooks/useSpinClock';
@@ -9,9 +10,6 @@ import { C } from '../../visualisations/kit';
 import { LineChart, type Series } from '../../visualisations/LineChart';
 import { DEFAULT_SPIN_B } from './presets';
 import { angleAt, DEFAULT_SPIN, SLOW, TopDisc, type SpinSceneProps, type SpinState } from './shared';
-
-const chip = (on: boolean) =>
-  `border px-3 py-1 text-sm transition-colors ${on ? 'border-aqua bg-aqua/15 text-paper' : 'border-white/20 text-mist hover:text-paper'}`;
 
 export function analyse(s: SpinState, impulse: number) {
   const omega = rpmToRadPerSec(s.rpm);

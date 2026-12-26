@@ -95,6 +95,5 @@ the spin-down moment is C_Nr w_spin in N m, unlike eq. 3.8 of the thesis text wh
 Coefficients: her short-flight fit with long-flight damping, or wind-tunnel tables with that fit's damping and spin-down and no rolling moment.
 Checks (tests/completeFlight.test.ts): matches a transcription of her Euler-angle program; 25 m example with the tables; flight f2302 gives about 14 m, but final angle of attack 0.17 rad where the text quotes 0.11 (unexplained).
 
-## Declared but not yet modelled
-`types.ts` defines `Disc`, `FlightState`, `Quaternion` and `SimulationParameters` for later phases.
-Full rigid-body dynamics (wobble coupled to flight, rolling and damping moments, spin decay) is not implemented. Every coefficient must be labelled measured (with source), estimated or illustrative.
+## Coefficient labels
+Every coefficient must be labelled measured (with source), estimated or illustrative.
